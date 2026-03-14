@@ -1,0 +1,170 @@
+-- Nama Cheat "Lunar Hub"  
+print("## Lunar Hub v2.0 - Aimbot + ESP + Wallhack + All Skin Unlocked (Android) ##")  
+
+-- === FUNGSI UNLOCK ALL SKIN ===  
+local function UnlockAllSkins()  
+    local SkinsFolder = game:GetService("ReplicatedStorage").Skins  
+    if SkinsFolder then  
+        for _, Skin in pairs(SkinsFolder:GetChildren()) do  
+            if Skin:IsA("RemoteEvent") or Skin:IsA("RemoteFunction") then  
+                local UnlockEvent = Skin:FindFirstChild("Unlock")  
+                if UnlockEvent and UnlockEvent:IsA("RemoteEvent") then  
+                    UnlockEvent:FireServer(LocalPlayer, Skin.Name)  
+                end  
+            end  
+        end  
+        print("✅ All skins unlocked via Lunar Hub!")  
+    else  
+        warn("⚠️ Tidak menemukan folder skins. Cek path!")  
+    end  
+end  
+
+-- === FUNGSI AIMBOT ===  
+local Players = game:GetService("Players")  
+local RunService = game:GetService("RunService")  
+local LocalPlayer = Players.LocalPlayer  
+local Camera = workspace.CurrentCamera  
+
+-- Cari musuh terdekat  
+local function GetClosestEnemy()  
+    local Closest = nil  
+    local ClosestDistance = math.huge  
+    for _, Player in pairs(Players:GetPlayers()) do  
+        if Player ~= LocalPlayer and Player.Character and Player.Character:FindFirstChild("HumanoidRootPart") then  
+            local Distance = (Player.Character.HumanoidRootPart.Position - LocalPlayer.Character.HumanoidRootPart.Position).Magnitude  
+            if Distance < ClosestDistance then  
+                Closest = Player  
+                ClosestDistance = Distance  
+            end  
+        end  
+    end  
+    return Closest  
+end  
+
+-- === FUNGSI ESP + WALLHACK ===  
+local function CreateESP(Player)  
+    local Box = Drawing.new("Square")  
+    Box.Visible = false  
+    Box.Color = Color3.fromRGB(255, 0, 0)  
+    Box.Thickness = 2  
+    Box.Transparency = 0.5  
+
+    local function UpdateESP()  
+        if not Player or not Player.Character or not Player.Character:FindFirstChild("HumanoidRootPart") then  
+            Box.Visible = false  
+            return  
+        end  
+        local Part = Player.Character.HumanoidRootPart  
+        local ScreenPoint = Camera:WorldToScreenPoint(Part.Position)  
+        if ScreenPoint.Z < 100 then return end  
+
+        Box.Visible = true  
+        Box.From = Vector2.new(ScreenPoint.X - 30, ScreenPoint.Y - 30)  
+        Box.To = Vector2.new(ScreenPoint.X + 30, ScreenPoint.Y + 30)  
+    end  
+
+    local function ApplyWallhack()  
+        if not Player or not Player.Character then return end  
+        for _, Part in pairs(Player.Character:GetChildren()) do  
+            if Part:IsA("BasePart") then  
+                Part.Material = Enum.Material.Neon  
+                Part.Transparency = 0  
+            end  
+        end  
+    end  
+
+    -- Loop Update ESP & Wallhack  
+    RunService.RenderStepped:Connect(function()  
+        UpdateESP()  
+        ApplyWallhack()  
+    end)  
+end  
+
+-- === TOGGLE BUTTONS (ON/OFF) ===  
+local function CreateToggleButton(Label, X, Y, Callback)  
+    local Button = Drawing.new("Square")  
+    Button.Visible = true  
+    Button.Color = Color3.fromRGB(255, 0, 0) -- Merah (OFF)  
+    Button.Thickness = 2  
+    Button.Transparency = 0.5  
+    Button.From = Vector2.new(X - 20, Y - 20)  
+    Button.To = Vector2.new(X + 20, Y + 20)  
+
+    local function OnTouch(input)  
+        if input.UserInputType == Enum.UserInputType.Touch then  
+            local MousePos = input.Position  
+            if MousePos.X >= X - 20 and MousePos.X <= X + 20 and  
+               MousePos.Y >= Y - 20 and MousePos.Y <= Y + 20 then  
+                Callback()  
+            end  
+        end  
+    end  
+
+    InputService.InputBegan:Connect(OnTouch)  
+    return Button  
+end  
+
+-- === STATE TOGGLE ===  
+local AimbotEnabled = false  
+local ESPEnabled = false  
+local WallhackEnabled = false  
+
+-- Tombol Aimbot (Kiri Atas)  
+local AimbotButton = CreateToggleButton("Aimbot", 50, 50, function()  
+    AimbotEnabled = not AimbotEnabled  
+    if AimbotEnabled then  
+        AimbotButton.Color = Color3.fromRGB(0, 255, 0) -- Hijau (ON)  
+    else  
+        AimbotButton.Color = Color3.fromRGB(255, 0, 0) -- Merah (OFF)  
+    end  
+end)  
+
+-- Tombol ESP (Kiri Tengah)  
+local ESPButton = CreateToggleButton("ESP", 50, 150, function()  
+    ESPEnabled = not ESPEnabled  
+    if ESPEnabled then  
+        ESPButton.Color = Color3.fromRGB(0, 255, 0)  
+    else  
+        ESPButton.Color = Color3.fromRGB(255, 0, 0)  
+    end  
+end)  
+
+-- Tombol Wallhack (Kiri Bawah)  
+local WallhackButton = CreateToggleButton("Wallhack", 50, 250, function()  
+    WallhackEnabled = not WallhackEnabled  
+    if WallhackEnabled then  
+        WallhackButton.Color = Color3.fromRGB(0, 255, 0)  
+    else  
+        WallhackButton.Color = Color3.fromRGB(255, 0, 0)  
+    end  
+end)  
+
+-- === LOOP EKSEKUSI ===  
+-- Loop Aimbot  
+RunService.RenderStepped:Connect(function()  
+    if AimbotEnabled then  
+        local Target = GetClosestEnemy()  
+        if Target and Target.Character and Target.Character:FindFirstChild("HumanoidRootPart") then  
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, Target.Character.HumanoidRootPart.Position)  
+            game:GetService("ReplicatedStorage").RemoteEvents.FireEvent:FireServer("Shoot") -- Ganti dengan event tembakan  
+        end  
+    end  
+end)  
+
+-- Loop ESP untuk semua musuh  
+for _, Player in pairs(Players:GetPlayers()) do  
+    if Player ~= LocalPlayer then  
+        CreateESP(Player)  
+    end  
+end  
+
+-- Deteksi pemain baru masuk  
+Players.PlayerAdded:Connect(function(Player)  
+    if Player ~= LocalPlayer then  
+        CreateESP(Player)  
+    end  
+end)  
+
+-- === EKSEKUSI OTOMATIS ===  
+UnlockAllSkins() -- Jalankan unlock skin dulu  
+print("🚀 Lunar Hub v2.0 - Siap digunakan!")  
